@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VoiceShield AI</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#0A1628;--panel:#112240;--panel2:#173058;--line:#24406e;--ink:#EAF1FB;--mute:#8EA5C4;
+        --safe:#22D3A6;--warn:#F5B93B;--verify:#FF8A3D;--block:#FF4D5E;--blue:#3D7BFF;--c:#22D3A6}
+  *{box-sizing:border-box;margin:0}
+  body{min-height:100vh;color:var(--ink);font:400 16px/1.5 Manrope,system-ui,sans-serif;
+       background:radial-gradient(900px 500px at 25% -10%,#1b3a73 0%,transparent 70%),var(--bg)}
+  header{max-width:1100px;margin:0 auto;padding:22px 24px;display:flex;align-items:center;gap:14px}
+  .logo{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,var(--blue),#6FA3FF);display:grid;place-items:center}
+  header h1{font:700 20px Sora,sans-serif;line-height:1.1}
+  header p{color:var(--mute);font-size:14px}
+  .pill{margin-left:auto;padding:6px 14px;border-radius:99px;background:var(--panel);border:1px solid var(--line);font-size:14px;display:flex;gap:8px;align-items:center}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--mute)}
+  .live .dot{background:var(--safe);box-shadow:0 0 0 4px #22d3a633}
+  main{max-width:1100px;margin:0 auto;padding:0 24px 56px;display:grid;grid-template-columns:1.15fr 1fr;gap:20px}
+  .card{background:linear-gradient(180deg,var(--panel),#0f1f3a);border:1px solid var(--line);border-radius:22px;padding:22px}
+  .stage{display:flex;flex-direction:column;align-items:center;text-align:center;border-color:color-mix(in srgb,var(--c) 45%,var(--line));transition:border-color .4s}
+  .orb{position:relative;width:min(340px,80vw);aspect-ratio:1;margin-top:6px}
+  .orb canvas{position:absolute;inset:0;width:100%;height:100%}
+  #mic{position:absolute;inset:25%;border-radius:50%;border:0;cursor:pointer;color:#fff;
+       background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--c) 70%,#fff),var(--c));
+       box-shadow:0 0 50px color-mix(in srgb,var(--c) 55%,transparent);font:700 44px Sora,sans-serif;transition:background .4s,box-shadow .4s}
+  #mic:focus-visible{outline:3px solid #fff;outline-offset:6px}
+  #mic svg{width:44%;height:44%}
+  #lvl{font:700 28px Sora,sans-serif;color:var(--c);margin-top:8px;transition:color .4s}
+  #advice{color:var(--ink);max-width:36ch;margin:6px 0 20px;min-height:3em}
+  .meter{width:100%;max-width:400px}
+  .track{position:relative;height:12px;border-radius:8px;background:linear-gradient(90deg,var(--safe) 0 35%,var(--warn) 35% 60%,var(--verify) 60% 80%,var(--block) 80%);opacity:.9}
+  .needle{position:absolute;top:-5px;width:6px;height:22px;border-radius:3px;background:#fff;left:0;transform:translateX(-50%);transition:left .6s cubic-bezier(.3,.9,.3,1);box-shadow:0 0 0 3px #0A162888}
+  .ticks{display:flex;font-size:13px;color:var(--mute);margin-top:8px}
+  .ticks span{text-align:left}
+  .actions{margin-top:20px;display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center}
+  .btn{font:700 15px Manrope,sans-serif;padding:11px 18px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);cursor:pointer}
+  .btn:hover{border-color:var(--blue)} .btn:focus-within{outline:3px solid var(--blue);outline-offset:2px}
+  #status{font-size:14px;color:var(--mute);width:100%}
+  .callbar{background:color-mix(in srgb,var(--blue) 25%,transparent);border:1px solid var(--blue);padding:8px 16px;border-radius:99px;font-size:14px;margin-bottom:4px}
+  .side{display:flex;flex-direction:column;gap:20px}
+  h2{font:600 15px Sora,sans-serif;margin-bottom:12px}
+  #chart{width:100%;height:130px;display:block}
+  .sig{display:grid;grid-template-columns:150px 1fr;gap:6px 12px;align-items:center;font-size:14px}
+  .sig span{color:var(--mute)}
+  .bar{height:8px;border-radius:5px;background:#0A1628;overflow:hidden}
+  .bar i{display:block;height:100%;width:0;border-radius:5px;background:var(--safe);transition:width .6s,background .6s}
+  .cap{grid-column:2;display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
+  #feed{list-style:none;padding:0;display:grid;gap:8px}
+  #feed li{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:#0d1b33;font-size:14px}
+  #feed b{padding:2px 10px;border-radius:99px;font-size:12px;color:#0A1628}
+  #feed time{margin-left:auto;color:var(--mute)}
+  .tip{font-size:14px;color:var(--mute)} .tip strong{color:var(--ink)}
+  @media(max-width:860px){main{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9 12v2M12 9v6M15 11v2"/></svg></div>
+  <div><h1>VoiceShield</h1><p>Stay aware. Stay safe.</p></div>
+  <div class="pill" id="pill"><span class="dot"></span><span id="pilltxt">Not listening</span></div>
+</header>
+
+<main>
+  <section class="card stage" aria-live="polite">
+    <p class="callbar" id="call" hidden></p>
+    <div class="orb">
+      <canvas id="ring" width="680" height="680"></canvas>
+      <button id="mic" aria-label="Start or stop listening">
+        <svg id="micIcon" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg>
+        <span id="risk" hidden></span>
+      </button>
+    </div>
+    <p id="lvl">Ready</p>
+    <p id="advice">Tap the microphone to check the voice on your call.</p>
+    <div class="meter">
+      <div class="track"><div class="needle" id="needle"></div></div>
+      <div class="ticks"><span style="width:35%">Safe</span><span style="width:25%">Warn</span><span style="width:20%">Verify</span><span>Block</span></div>
+    </div>
+    <div class="actions">
+      <button class="btn" id="cap">Capture a call from this computer</button>
+      <label class="btn">Test with a recording<input id="file" type="file" accept="audio/*" hidden></label>
+      <span id="status"></span>
+    </div>
+  </section>
+
+  <div class="side">
+    <section class="card"><h2>Risk over time</h2>
+      <svg id="chart" viewBox="0 0 300 100" preserveAspectRatio="none">
+        <rect x="0" y="0" width="300" height="20" fill="#FF4D5E" opacity=".12"/><rect x="0" y="20" width="300" height="20" fill="#FF8A3D" opacity=".10"/>
+        <rect x="0" y="40" width="300" height="25" fill="#F5B93B" opacity=".08"/>
+        <path id="area" fill="var(--c)" opacity=".25"/><polyline id="line" fill="none" stroke="var(--c)" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      </svg></section>
+    <section class="card"><h2>What the model hears</h2>
+      <div class="sig" id="sig"></div></section>
+    <section class="card"><h2>Recent activity</h2>
+      <ul id="feed"><li><span style="color:var(--mute)">Nothing yet. Results appear here.</span></li></ul></section>
+    <p class="tip"><strong>Safety tip:</strong> never share an OTP or PIN on a call, even if the voice sounds familiar.</p>
+  </div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const HEX = {safe:"#22D3A6", warn:"#F5B93B", verify:"#FF8A3D", block:"#FF4D5E"};
+const NAMES = {safe:"Looks genuine", warn:"Warning", verify:"Verify this caller", block:"Stop: likely clone"};
+const clip = v => Math.max(0, Math.min(1, v));
+// how "synthetic" each signal looks, 0..1 (same rules as the backend)
+const SIGNALS = [
+  ["Pitch variation",     f => clip(1 - f.pitch_std / 3),        "Wobbly", "Too steady"],
+  ["Loudness variation",  f => clip(1 - f.energy_std / 12),      "Dynamic", "Flat"],
+  ["High frequencies",    f => clip((0.03 - f.hf_ratio) / 0.03), "Present", "Missing"],
+  ["Spectral texture",    f => clip((0.02 - f.flatness) / 0.02), "Noisy", "Too clean"],
+];
+$("sig").innerHTML = SIGNALS.map(s => `<span>${s[0]}</span><div class="bar"><i></i></div><div class="cap"><em style="font-style:normal">${s[2]}</em><em style="font-style:normal">${s[3]}</em></div>`).join("");
+
+let ws, ctx, stream, listening = false, hist = [], lastLevel = null, color = HEX.safe;
+let level = 0, phase = 0;
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// ---------- audio-reactive ring (loudness of what the mic hears) ----------
+const cv = $("ring"), g = cv.getContext("2d");
+function draw() {
+  const S = cv.width, C = S / 2, N = 120;
+  g.clearRect(0, 0, S, S);
+  g.lineCap = "round"; g.lineWidth = 7; g.strokeStyle = color;
+  if (!calm) phase += 0.05;
+  level *= 0.93;
+  for (let i = 0; i < N; i++) {
+    const a = i / N * Math.PI * 2;
+    const wave = 0.5 + 0.5 * Math.sin(a * 6 + phase * 2) * Math.cos(i * 0.9 + phase);
+    const amp = listening ? 0.06 + level * wave : 0.04;
+    const r1 = S * 0.36, r2 = r1 + 8 + amp * S * 0.55;
+    g.globalAlpha = listening ? 0.9 : 0.35;
+    g.beginPath(); g.moveTo(C + Math.cos(a) * r1, C + Math.sin(a) * r1);
+    g.lineTo(C + Math.cos(a) * r2, C + Math.sin(a) * r2); g.stroke();
+  }
+  requestAnimationFrame(draw);
+}
+draw();
+
+// ---------- talk to the backend ----------
+function connect() {
+  return new Promise((res, rej) => {
+    ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws/stream");
+    ws.onopen = res;
+    ws.onerror = () => { $("status").textContent = "Cannot reach the server. In the backend folder run: uvicorn main:app --port 8000, then open http://localhost:8000"; rej(); };
+    ws.onmessage = e => render(JSON.parse(e.data));
+  });
+}
+function sendPCM(f32) {
+  const pcm = new Int16Array(f32.length); let sum = 0;
+  for (let i = 0; i < f32.length; i++) { pcm[i] = Math.max(-1, Math.min(1, f32[i])) * 32767; sum += f32[i] * f32[i]; }
+  level = Math.max(level, Math.min(1, Math.sqrt(sum / f32.length) * 5));
+  if (ws && ws.readyState === 1) ws.send(pcm.buffer);
+}
+
+// ---------- show the result ----------
+function render(d) {
+  if (d.silent) return;
+  color = HEX[d.level];
+  document.documentElement.style.setProperty("--c", color);
+  $("micIcon").hidden = true; $("risk").hidden = false; $("risk").textContent = Math.round(d.risk);
+  $("lvl").textContent = NAMES[d.level]; $("advice").textContent = d.advice;
+  $("needle").style.left = d.risk + "%";
+  hist.push(d.risk); hist = hist.slice(-60);
+  const pts = hist.map((v, i) => `${i * 300 / 59},${100 - v}`);
+  $("line").setAttribute("points", pts.join(" "));
+  $("area").setAttribute("d", `M${pts[0]} L${pts.join(" L")} L${(hist.length - 1) * 300 / 59},100 L0,100Z`);
+  document.querySelectorAll("#sig .bar i").forEach((el, i) => {
+    const v = SIGNALS[i][1](d.features);
+    el.style.width = Math.max(4, v * 100) + "%";
+    el.style.background = v < .35 ? HEX.safe : v < .6 ? HEX.warn : v < .8 ? HEX.verify : HEX.block;
+  });
+  if (d.level !== lastLevel) {                       // log only when the level changes
+    lastLevel = d.level;
+    const li = document.createElement("li");
+    li.innerHTML = `<b style="background:${color}">${NAMES[d.level]}</b>Risk ${Math.round(d.risk)}<time>${new Date().toLocaleTimeString([], {hour:"2-digit", minute:"2-digit", second:"2-digit"})}</time>`;
+    const feed = $("feed"); if (!feed.querySelector("b")) feed.innerHTML = "";
+    feed.prepend(li); while (feed.children.length > 5) feed.lastChild.remove();
+  }
+}
+function setListening(on, text) {
+  listening = on; $("pill").classList.toggle("live", on); $("pilltxt").textContent = on ? "Listening" : "Not listening";
+  if (!on) { $("micIcon").hidden = false; $("risk").hidden = true; }
+  $("status").textContent = text || "";
+}
+
+// ---------- live microphone ----------
+const WORKLET = `class P extends AudioWorkletProcessor{process(i){if(i[0][0])this.port.postMessage(i[0][0].slice());return true}}registerProcessor("p",P)`;
+let local = false;
+async function startFrom(getStream) {
+  await connect();
+  stream = await getStream();
+  if (!stream.getAudioTracks().length) { stream.getTracks().forEach(t => t.stop()); ws.close(); $("status").textContent = "No audio shared. Tick 'Share tab audio' and try again."; return; }
+  ctx = new AudioContext({sampleRate: 16000});
+  await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([WORKLET], {type: "text/javascript"})));
+  const node = new AudioWorkletNode(ctx, "p"); let pending = [];
+  node.port.onmessage = e => { pending.push(...e.data); if (pending.length >= 4000) { sendPCM(Float32Array.from(pending)); pending = []; } };
+  ctx.createMediaStreamSource(stream).connect(node);
+  hist = []; lastLevel = null; local = true; setListening(true);
+}
+function stopMic() { stream.getTracks().forEach(t => t.stop()); ctx.close(); ws.close(); local = false; setListening(false); }
+const fromMic = () => navigator.mediaDevices.getUserMedia({audio: {echoCancellation: false, noiseSuppression: false}});
+const fromTab = () => navigator.mediaDevices.getDisplayMedia({video: true, audio: true});   // WhatsApp Web, Meet, Zoom, Teams tab
+const fail = e => { if (e) $("status").textContent = "Access was blocked or cancelled."; };
+$("mic").onclick = () => (local ? stopMic() : startFrom(fromMic).catch(fail));
+$("cap").onclick = () => (local ? stopMic() : startFrom(fromTab).catch(fail));
+
+// ---------- real calls: the server tells this page when a phone call starts ----------
+function watchCalls() {
+  const w = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws/dashboard");
+  w.onmessage = e => {
+    const d = JSON.parse(e.data), bar = $("call");
+    if (d.type === "call_start") { hist = []; lastLevel = null; bar.hidden = false; bar.textContent = "Call from " + d.caller + ": VoiceShield is checking the voice"; setListening(true); }
+    else if (d.type === "result") render(d);
+    else if (d.type === "call_end") { bar.textContent = "Call ended"; setListening(false); }
+  };
+  w.onclose = () => setTimeout(watchCalls, 3000);
+}
+watchCalls();
+
+// ---------- test with a recording (plays as if it were live) ----------
+$("file").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  const say = t => ($("status").textContent = t);
+  try { await connect(); } catch { return; }
+  let audio;
+  try { audio = (await new AudioContext({sampleRate: 16000}).decodeAudioData(await f.arrayBuffer())).getChannelData(0); }
+  catch { ws.close(); return say("This browser cannot read that file. Try a .wav or .mp3 recording."); }
+  if (audio.length < 3 * 16000) { ws.close(); return say("Recording is too short. Use at least 3 seconds of speech."); }
+  hist = []; lastLevel = null; setListening(true, "Analysing " + f.name + " (first result after about 2 seconds)");
+  for (let i = 0; i < audio.length; i += 4000) { sendPCM(audio.slice(i, i + 4000)); await new Promise(r => setTimeout(r, 250)); }
+  await new Promise(r => setTimeout(r, 1500)); ws.close(); setListening(false, "Finished " + f.name);
+};
+if (location.protocol === "file:") $("status").textContent = "Do not open this file directly. Start the server and open http://localhost:8000";
+</script>
+</body>
+</html>
